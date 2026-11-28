@@ -1,2 +1,3 @@
-starter/readdata
+bin/
 *.o
+starter/readdata

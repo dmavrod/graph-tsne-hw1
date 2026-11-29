@@ -70,13 +70,28 @@ static int64_t find_entry(int64_t j, int64_t i) {               /*Βρίσκει
     return -1;                                                  /*Αν δεν υπάρχει επιστρέφει -1*/
 }
 
-void sym_row(int64_t i) {
+void sym_row(int64_t i) {                                       /*Συμμετρικοποίηση του P*/
     const double s = 1.0 / (2.0 * (double)g.n);                 /*Υπολογίζουμε το 1/2n (στις επαναλήψεις, ο πολλαπλασιασμός κοστίζει λιγότερο από την διαίρεση)*/
     for (int64_t k = g.W.colptr[i]; k < g.W.colptr[i + 1]; k++) {
         int64_t j = g.W.row[k];
-        int64_t kt = find_entry(j, i);                          /* είσοδος (j, i): δίνει p_{i|j} */
+        int64_t kt = find_entry(j, i);                          /* θέση (j, i): δίνει p_{i|j} */
         g.P[k] = (g.Pc[k] + g.Pc[kt]) * s;
     }
 }
             
-void attr_row(int64_t i) { (void)i; }               /* TODO: */
+void attr_row(int64_t i) {                                          /*Βρίσκω τα Fattr_x και Fattr_y για τον κόμβο i*/
+    const double *Y = g.Y;
+    const double xi = Y[2 * i];                                     /*Διαβάζω τις συντεταγμένες x και y για τον κόμβο i*/     
+    const double yi = Y[2 * i + 1];
+    double fx = 0;                                                  /*Αρχικοποιώ τα Fattr_x και Fattr_y*/
+    double fy = 0;
+    for (int64_t k = g.W.colptr[i]; k < g.W.colptr[i + 1]; k++) {   /*Υπολογίζω τα Fattr_x και Fattr_y για κάθε γείτονα j του i*/
+        int64_t j = g.W.row[k];                                     /*Βρίσκω τον γείτονα*/
+        double dx = xi - Y[2 * j], dy = yi - Y[2 * j + 1];          /*Βρίσκω τις διαφορές στους άξονες x και y (dx και dy)*/
+        double a = g.P[k] / (1.0 + dx * dx + dy * dy);              /*Υπολογίζω τον A_ij (dx^2 + dy^2 = Τετράγωνο της απόστασης από γείτονα)*/
+        fx += a * dx; 
+        fy += a * dy;                                               /*Προσθέτω τα Fattr_x και Fattr_y για τον γείτονα j στο ολικό Fattr*/
+    }
+    g.Fattr[2 * i] = fx; g.Fattr[2 * i + 1] = fy;                   /*Αναθέτω τις τιμές που βρήκαμε για τον κόμβο i στον πίνακα*/
+
+}

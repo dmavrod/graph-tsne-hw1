@@ -60,6 +60,23 @@ void beta_row(int64_t i) {
     g.beta[i] = b;                                              /*Το β παίρνει την τελική του τιμή*/
 }
 
+static int64_t find_entry(int64_t j, int64_t i) {               /*Βρίσκει σε ποια θέση της στήλης j βρίσκεται ο κόμβος i*/
+    int64_t lo = g.W.colptr[j], hi = g.W.colptr[j + 1] - 1;     /*Το κάνουμε με δυαδική αναζήτηση και αρχικοποιούμε τα όρια του διαστήματος*/
+    while (lo <= hi) {
+        int64_t mid = lo + (hi - lo) / 2;                       /*Δεν βάζω mid = (hi + lo) / 2, λόπω υπερχείλισης*/
+        if (g.W.row[mid] == i) return mid;                      
+        if (g.W.row[mid] < i) lo = mid + 1; else hi = mid - 1;
+    }
+    return -1;                                                  /*Αν δεν υπάρχει επιστρέφει -1*/
+}
 
-void sym_row(int64_t i) { (void)i; }                /* TODO: */
+void sym_row(int64_t i) {
+    const double s = 1.0 / (2.0 * (double)g.n);                 /*Υπολογίζουμε το 1/2n (στις επαναλήψεις, ο πολλαπλασιασμός κοστίζει λιγότερο από την διαίρεση)*/
+    for (int64_t k = g.W.colptr[i]; k < g.W.colptr[i + 1]; k++) {
+        int64_t j = g.W.row[k];
+        int64_t kt = find_entry(j, i);                          /* είσοδος (j, i): δίνει p_{i|j} */
+        g.P[k] = (g.Pc[k] + g.Pc[kt]) * s;
+    }
+}
+            
 void attr_row(int64_t i) { (void)i; }               /* TODO: */

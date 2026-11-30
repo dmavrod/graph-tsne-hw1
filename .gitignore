@@ -1,3 +1,5 @@
 bin/
 *.o
 starter/readdata
+data/toy4*
+data/toy*

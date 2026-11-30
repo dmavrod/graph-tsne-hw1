@@ -140,31 +140,6 @@ static void csv_row(const char *metric, double med, double mn) {
           (long long)CHUNK, metric, med, mn);
 }
 
-/* for a tiny graph (n <= 10): everything the tree and the walk computed */
-static void print_small(void) {
-  const int64_t n = g.n;
-  printf("  --- n <= 10: the tree and the walk ---\n");
-  if (g.theta > 0) {
-    printf("  box: x0 %.4f, y0 %.4f, side %.4f;  lim2 =", g.x0, g.y0, g.side);
-    for (int l = 0; l <= g.L; l++) printf(" %.4f", g.lim2[l]);
-    printf("\n  leaf of each point:");
-    for (int64_t i = 0; i < n; i++) printf(" %lld", (long long)g.leaf[i]);
-    printf("\n  perm:");
-    for (int64_t i = 0; i < n; i++) printf(" %lld", (long long)g.perm[i]);
-    printf("\n  cells with points (level, cell): N  center of mass\n");
-    for (int l = 0; l <= g.L; l++)
-      for (int64_t c = 0; c < ((int64_t)1 << (2 * l)); c++) {
-        int64_t k = g.off[l] + c;
-        if (g.cnt[k] > 0)
-          printf("    (%d, %2lld): %lld  (%.4f; %.4f)%s\n", l, (long long)c, (long long)g.cnt[k],
-                 g.cx[k], g.cy[k], l == g.L ? "  (leaf)" : "");
-      }
-  }
-  for (int64_t i = 0; i < n; i++)
-    printf("  point %lld: z %.4f, Frep (%.4f; %.4f)\n", (long long)i, g.zi[i], g.Frep[2 * i], g.Frep[2 * i + 1]);
-  printf("  Z = %.4f\n", g.Z);
-}
-
 int main(int argc, char **argv) {
   int p = 1, R = 5, L = 0, stats = 0, direct = 0;
   double theta = -1, u = -1;
@@ -268,8 +243,6 @@ int main(int argc, char **argv) {
     printf("  %-8s %10.6f s  (min %.6f)\n", phase[ph], md, mn);
     csv_row(phase[ph], md, mn);
   }
-
-  if (n <= 10) print_small();
 
   /* ---- check against the reference ---- */
   ref_t ref;

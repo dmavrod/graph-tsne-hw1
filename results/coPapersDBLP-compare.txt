@@ -1,0 +1,5 @@
+coPapersDBLP: largest difference from seq
+               beta      Fattr       Frep          Z
+pth        0.00e+00   0.00e+00   0.00e+00   0.00e+00
+omp        0.00e+00   0.00e+00   0.00e+00   0.00e+00
+cilk       0.00e+00   0.00e+00   0.00e+00   0.00e+00

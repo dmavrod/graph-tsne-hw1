@@ -6,6 +6,8 @@
 
 tsne_t g;                                           /* ΕΔΩ δημιουργείται η g (μία φορά) */
 
+/* Computation of P(local βi by bisection, then symmetrization)*/
+
 static double row_entropy(const double *lr, int64_t d, double b) {  /*Υπολογίζουμε την εντροπία*/
     double S = 0, T = 0;
     for (int64_t k = 0; k < d; k++) {
@@ -78,7 +80,9 @@ void sym_row(int64_t i) {                                       /*Συμμετρ
         g.P[k] = (g.Pc[k] + g.Pc[kt]) * s;
     }
 }
-            
+
+/* 2. Computation of F_attr with my own sparse × dense kernel*/
+
 void attr_row(int64_t i) {                                          /*Βρίσκω τα Fattr_x και Fattr_y για τον κόμβο i*/
     const double *Y = g.Y;
     const double xi = Y[2 * i];                                     /*Διαβάζω τις συντεταγμένες x και y για τον κόμβο i*/     
@@ -95,3 +99,40 @@ void attr_row(int64_t i) {                                          /*Βρίσκ
     g.Fattr[2 * i] = fx; g.Fattr[2 * i + 1] = fy;                   /*Αναθέτω τις τιμές που βρήκαμε για τον κόμβο i στον πίνακα*/
 
 }
+
+
+/* 3. the quadtree: fixed depth L and computation of F_rep and Ζ by my own Barnes–Hut walk*/
+
+void tree_setup(int L) {
+g.L = L;                                                            //Το βάθος του δέντρου
+g.off[0] = 0;                                                       //Αρχικοποιούμε το επίπεδο 0
+for (int l = 0; l <= L; l++){                                       //Υπολογίζουμε τον αριθμό των κελιών για κάθε επίπεδο
+    g.off[l + 1] = g.off[l] + ((int64_t)1 << (2 * l));              // Το ((int64_t)1 << (2 * l)) εκφράζει το 4^l    
+}
+g.ncell = g.off[L + 1];                                             //Το σύνολο των κελιών όλων των επιπέδων
+int64_t nleaf = (int64_t)1 << (2 * L);                              //Το σύνολο όλων των φύλλων
+
+//Δεσμεύουμε μνήμη
+
+g.cnt = calloc(g.ncell, sizeof *g.cnt);                             //Πλήθος σημείων
+g.cx = calloc(g.ncell, sizeof *g.cx);                               //Κέντρο μάζας
+g.cy = calloc(g.ncell, sizeof *g.cy);                               //Κέντρο μάζας
+g.start = calloc(nleaf, sizeof *g.start);                           //Πρώτο σημείο κάθε φύλλου
+g.fill = calloc(nleaf, sizeof *g.fill);                             //Επόμενο ελεύθερο σημείο κάθε φύλλου
+g.leaf = calloc(g.n, sizeof *g.leaf);                               //Το φύλλο κάθε σημείου
+g.perm = calloc(g.n, sizeof *g.perm);                               //Τα σημεία του κάθε φύλλου
+}
+
+void bbox_chunk(int64_t c) { (void)c; } /* TODO: 6 */
+void tree_box(void) { } /* TODO: 6 */
+void leaf_point(int64_t i) { (void)i; } /* TODO: 7 */
+void tree_scan(void) { } /* TODO: 7 */
+void place_point(int64_t i) { (void)i; } /* TODO: 7 */
+void sort_leaf(int64_t c) { (void)c; } /* TODO: 7 */
+void com_leaf(int64_t c) { (void)c; } /* TODO: 8 */
+void com_cell(int64_t c) { (void)c; } /* TODO: 8 */
+void walk_point(int64_t i) { (void)i; } /* TODO: 9 */
+void exact_point(int64_t i) { (void)i; } /* TODO: 10 */
+void direct_point(int64_t i) { (void)i; } /* TODO: 10 */
+double sum_in_order(const double *x, int64_t n) { (void)x; (void)n; return 0; } /* TODO: 9 */
+void grad_point(int64_t i) { (void)i; } /* TODO: 9 */

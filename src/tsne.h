@@ -41,7 +41,7 @@ typedef struct {
     int64_t *fill; /* 4^L: next free position while placing */
     int64_t *perm; /* n: points, sorted by leaf */
     int lvl; /* the level com_cell works on */
-    double diag2[MAXL + 1];/* squared diagonal of a cell of each level */
+    double lim2[MAXL + 1]; // r^2/theta^2 of each level: a cell is accepted if lim2 < d^2 
     /* statistics, only with -S */
     int stats;
     int64_t *visits; /* n: cells visited by each point */
@@ -69,7 +69,8 @@ void com_leaf(int64_t c); /* leaf c: average of its points */
 void com_cell(int64_t c); /* cell c of level g.lvl: from its 4 children */
 /* repulsion */
 void walk_point(int64_t i); /* Barnes-Hut for point i: Frep_i (not yet / Z), zi */
-void direct_point(int64_t i); /* the same, exactly, O(n): Fdir_i, zdir_i */
+void exact_point(int64_t i); // theta = 0: the exact repulsion, O(n): Frep_i, zi 
+void direct_point(int64_t i); // the same, into Fdir_i, zdir_i (option -d) 
 double sum_in_order(const double *x, int64_t n);
 void grad_point(int64_t i); /* Frep_i /= Z, grad_i = 4 (Fattr_i - Frep_i) */
 

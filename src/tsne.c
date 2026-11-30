@@ -156,10 +156,53 @@ void tree_box(void) {
     memset(g.cnt, 0, g.ncell * sizeof *g.cnt);                     //Καθαρισμός του πίνακα cnt
 }
 
-void leaf_point(int64_t i) { (void)i; } /* TODO: 7 */
-void tree_scan(void) { } /* TODO: 7 */
-void place_point(int64_t i) { (void)i; } /* TODO: 7 */
-void sort_leaf(int64_t c) { (void)c; } /* TODO: 7 */
+/* spread the 16 low bits of x to the even bits: abcd -> 0a0b0c0d */
+static inline uint32_t spread(uint32_t x) {                        /* Η spread παίρνει τα ΄16 bit ενός αριθμου(εδω x &= 0xFFFF)*/
+    x &= 0xFFFF;                                                   /* και τον φέρνει σε αυτή την μορφή: abcd -> 0a0b0c0d */
+    x = (x | (x << 8)) & 0x00FF00FF;                               /*Τα 16 πρώτα (χαμηλά) bit του αριθμού είναι στις ζυγές θέσεις */
+    x = (x | (x << 4)) & 0x0F0F0F0F;
+    x = (x | (x << 2)) & 0x33333333;
+    x = (x | (x << 1)) & 0x55555555;
+    return x;
+}
+
+void leaf_point(int64_t i) {    
+    const int64_t G = (int64_t)1 << g.L;                            //G = 2^L (ο αριθμός των κομματιών που έχει η κάθε πλευρά
+    int64_t ix = (int64_t)((g.Y[2 * i] - g.x0) / g.side * G);       //Θέση του x ως ακέραιος(μας δείχνει σε ποιό κομμάτι ανήκει στον άξονα των x)
+    int64_t iy = (int64_t)((g.Y[2 * i + 1] - g.y0) / g.side * G);   //Θέση του y ως ακέραιος(μας δείχνει σε ποιό κομμάτι ανήκει στον άξονα των y)
+    if (ix > G - 1) ix = G - 1;                                     //Αν το x βρίσκεται πέρα από την "άκρη"(στο κομμάτι G), βάλτο στην άκρη
+    if (iy > G - 1) iy = G - 1;                                     //Αν το y βρίσκεται πέρα από την "άκρη"(στο κομμάτι G), βάλτο στην άκρη
+    int64_t c = spread((uint32_t)ix) | (spread((uint32_t)iy) << 1); //Βρίσκουμε σε πιο φύλλο αντιστοιχεί η θέση
+    g.leaf[i] = c;                                                  //Ορίζουμε το φύλλο
+    __atomic_fetch_add(&g.cnt[g.off[g.L] + c], 1, __ATOMIC_RELAXED);    //Αύξησε τον μετρητή του φύλλου(πόσα σημεία είναι στο φύλλο), κατά 1
+} 
+
+void tree_scan(void) {                                              //Σε ποιά θε΄ση του πίνακα perm ανήκει το φύλλο
+    const int64_t nleaf = (int64_t)1 << (2 * g.L);                  //Βρίσκω το πλήθος των φύλλων
+    const int64_t*cl = g.cnt + g.off[g.L];                          //Πάω στο πρώτο φύλλο
+    int64_t s = 0;                                                  //Τα σημεία που υπάρχουν συνολικά στα φύλλα που έχουμε ελέξγει
+    for (int64_t c = 0; c < nleaf; c++) { 
+        g.start[c] = s;             //Που αρχίζει το φύλλο
+        g.fill[c] = s;              //Ποιά είναι η επόμενη ελεύθερη θέση του φύλλου
+        s += cl[c];                //Μετά από κάθε φύλλο προσθέτουμε τα σημεία του στο s
+    }
+}
+
+void place_point(int64_t i) {                                      
+    int64_t pos = __atomic_fetch_add(&g.fill[g.leaf[i]], 1, __ATOMIC_RELAXED);      //Βρίσκουμε τη θέση 
+    g.perm[pos] = i;                                                //Αναθέτουμε το σημείο στη θέσηξ που βρήκαμε, στη perm
+}
+
+static int compare_64(const void *a, const void *b) {                  //a>b: επιστρέφει 1, a=b: επιστρέφει 0, a<b:επιστρέφει -1
+    int64_t x = *(const int64_t *)a, y = *(const int64_t *)b;
+    return (x > y) - (x < y);
+}
+
+void sort_leaf(int64_t c) {                                         //Ταξινόμηση των σημείων του φύλλου
+    int64_t m = g.cnt[g.off[g.L] + c];                              //Πόσα σημεία έχει το φύλλο
+    if (m > 1) qsort(g.perm + g.start[c], m, sizeof(int64_t), compare_64); //Αν έχει σημεία, ταξινόμησέ τα
+}
+
 void com_leaf(int64_t c) { (void)c; } /* TODO: 8 */
 void com_cell(int64_t c) { (void)c; } /* TODO: 8 */
 void walk_point(int64_t i) { (void)i; } /* TODO: 9 */

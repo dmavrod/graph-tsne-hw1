@@ -6,7 +6,7 @@
 
 tsne_t g;                                           /* ΕΔΩ δημιουργείται η g (μία φορά) */
 
-/* Computation of P(local βi by bisection, then symmetrization)*/
+/*1. Computation of P(local βi by bisection, then symmetrization)*/
 
 static double row_entropy(const double *lr, int64_t d, double b) {  /*Υπολογίζουμε την εντροπία*/
     double S = 0, T = 0;
@@ -214,8 +214,7 @@ void com_leaf(int64_t c) {
     if (m > 0){                                                     //Διαιρώ με το πλήθος των σημείων για να βρω τον μέσο όρο
         g.cx[k] =sx / m;
         g.cy[k] =sy / m;
-    }    
-    else{                                                           // Αν δεν έχουμε σημεία, προφανώς 0    
+    } else{                                                           // Αν δεν έχουμε σημεία, προφανώς 0    
         g.cx[k] = 0;
         g.cy[k] = 0;     
     }    
@@ -236,15 +235,67 @@ void com_cell(int64_t c) {
     if (m > 0){                                                     
         g.cx[k] =sx / m;                                            //Διαιρώ με το πλήθος των σημείων για να βρω τον μέσο όρο
         g.cy[k] =sy / m;
-    }    
-    else{                                                           // Αν δεν έχουμε σημεία, προφανώς 0    
+    } else{                                                           // Αν δεν έχουμε σημεία, προφανώς 0    
         g.cx[k] = 0;
         g.cy[k] = 0;     
     }                                       
 }
 
-void walk_point(int64_t i) { (void)i; } /* TODO: 9 */
+void walk_point(int64_t i) {                                    // Η διάσχιση
+    const double xi = g.Y[2 * i], yi = g.Y[2 * i + 1];          //Ορίζουμε τα x και y (την θέση) του κόμβου/σημείου i
+    const int L = g.L;                                          //Ορίζουμε το επίπεδο στο οποίο είναι
+    double fx = 0, fy = 0, z = 0;                               //Αρχικοποιούμε την άπωση για x και y και τα z
+    int64_t visits = 0;                                         //Αρχικοποιούμε τις επισκέψεις σε κελιά
+    int sl[3 * MAXL + 4];                                       //στοίβα με το επίπεδο κάθε κελιού
+  int64_t sc[3 * MAXL + 4];                                     //στοίβα με τον αριθμό κάθε κελιού
+  int top = 0;                                                  //Αρχικοποιούμε τα κελιά που έχει η στοίβα
+  sl[top] = 0; sc[top] = 0; top++;                              //ξεκινάμε από τη ρίζα (επίπεδο 0, κελί 0)
+  while (top > 0) {                                             //όσο έχουμε κελιά στη στοίβα
+    top--;                                                      //βγάζουμε το κελί της κορυφής
+    const int l = sl[top];                                      //το επίπεδό του κελιού που βγήκε(το επίπεδο που βρισκόμαστε)
+    const int64_t c = sc[top], k = g.off[l] + c, m = g.cnt[k];  //αριθμός, θέση στους πίνακες, σημεία
+    if (m == 0) continue;                                       //Αν είναι άδειο, skip
+    visits++;                                                   //μετράμε μια επίσκεψη σε μη άδειο κελί
+    double dx = xi - g.cx[k];                                   //Βρίσκουμε τη διαφορά των θέσεων στον άξονα των x
+    double dy = yi - g.cy[k];                                   //Βρίσκουμε τη διαφορά των θέσεων στον άξονα των y
+    double d2 = dx * dx + dy * dy;                              //Βρίσκουμε το τετράγωνο της απόστασης (d^2) από τον κόμβο i
+    if (g.lim2[l] < d2) {                                       //Αν r^2/θ^2 < d^2 (δηλαδή r/d < θ): δεκτό
+      double q = 1.0 / (1.0 + d2);                              //q 1/(1 + d^2), 
+      double mq = m * q;                                        // m·q = Ncell/(1 + d^2)
+      z += mq; fx += mq * q * dx; fy += mq * q * dy;            //Προσθίτονται τα z, fx και fy στο σύνολο
+    } else if (l == L) {                                        //Δεν είναι δεκτό, είναι φύλλο: τα σημεία του ένα-ένα
+      for (int64_t s = g.start[c]; s < g.start[c] + m; s++) {   //οι θέσεις του φύλλου στο perm
+        int64_t j = g.perm[s];                                  //ποιο σημείο είναι στη θέση s
+        if (j == i) continue;                                   //όχι με τον εαυτό του (θα έδινε q = 1)
+        double ex = xi - g.Y[2 * j];
+        double ey = yi - g.Y[2 * j + 1];
+        double ed2 = ex * ex + ey * ey;                         //Βρίσκουμε το τετράγωνο της απόστασης (d^2) από τον κόμβο i για κάθε σημείο     
+        double q = 1.0 / (1.0 + ed2);      
+        z += q; fx += q * q * ex; fy += q * q * ey;             //Προσθίτονται τα z, fx και fy στο σύνολο
+      }
+    } else {                                              //όχι δεκτό, όχι φύλλο: το ανοίγουμε
+      for (int q = 3; q >= 0; q--) { sl[top] = l + 1; sc[top] = 4 * c + q; top++; }   //τα 4 παιδιά , ανάποδα: βγαίνει πρώτο το 0
+    }
+  }
+  g.Frep[2 * i] = fx; g.Frep[2 * i + 1] = fy;             //η άπωση του i (το /Z γίνεται στη grad_point)
+  g.zi[i] = z;                                            //το z_i (το Z = Σ z_i αθροίζεται στο main.c)
+  if (g.stats) g.visits[i] = visits;                      //μόνο με -S
+}
+
 void exact_point(int64_t i) { (void)i; } /* TODO: 10 */
 void direct_point(int64_t i) { (void)i; } /* TODO: 10 */
-double sum_in_order(const double *x, int64_t n) { (void)x; (void)n; return 0; } /* TODO: 9 */
-void grad_point(int64_t i) { (void)i; } /* TODO: 9 */
+
+double sum_in_order(const double *x, int64_t n) {       //Αθροίζω τα zi και παίρνω το Z
+    double s = 0;
+    for (int64_t i = 0; i < n; i++) s += x[i];
+    return s;
+}
+/* 4.Construction of the gradient equation: Gradient =  4*(Fattr - Frep)*/
+
+void grad_point(int64_t i) {                                //Βρίσκω την gradient για ένα σημείο
+    for (int d = 0; d < 2; d++) {
+        g.Frep[2 * i + d] /= g.Z;                           // Υπολογίζω την Frep_x και Frep_y για το σημείο
+        g.grad[2 * i + d] = 4 * (g.Fattr[2 * i + d] - g.Frep[2 * i + d]);       // Η συνάρτηση Gradient =  4*(Fattr - Frep)
+    }
+}
+

@@ -260,7 +260,7 @@ void walk_point(int64_t i) {                                    // Η διάσχ
     double dy = yi - g.cy[k];                                   //Βρίσκουμε τη διαφορά των θέσεων στον άξονα των y
     double d2 = dx * dx + dy * dy;                              //Βρίσκουμε το τετράγωνο της απόστασης (d^2) από τον κόμβο i
     if (g.lim2[l] < d2) {                                       //Αν r^2/θ^2 < d^2 (δηλαδή r/d < θ): δεκτό
-      double q = 1.0 / (1.0 + d2);                              //q 1/(1 + d^2), 
+      double q = 1.0 / (1.0 + d2);                              //q = 1/(1 + d^2) 
       double mq = m * q;                                        // m·q = Ncell/(1 + d^2)
       z += mq; fx += mq * q * dx; fy += mq * q * dy;            //Προσθίτονται τα z, fx και fy στο σύνολο
     } else if (l == L) {                                        //Δεν είναι δεκτό, είναι φύλλο: τα σημεία του ένα-ένα
@@ -282,8 +282,27 @@ void walk_point(int64_t i) {                                    // Η διάσχ
   if (g.stats) g.visits[i] = visits;                      //μόνο με -S
 }
 
-void exact_point(int64_t i) { (void)i; } /* TODO: 10 */
-void direct_point(int64_t i) { (void)i; } /* TODO: 10 */
+/*Η ακριβής άπωση του σημείου i: με όλατα άλλα n - 1 σημεία*/
+static void direct_sum(int64_t i, double *F, double *z) {
+    const double xi = g.Y[2 * i], yi = g.Y[2 * i + 1];      //Ορίζουμε τα x και y (την θέση) του κόμβου/σημείου i
+    double fx = 0, fy = 0, s = 0;                           //Αρχικοποιούμε την άπωση για x και y και τα z
+    for (int64_t j = 0; j < g.n; j++) {                     //για κάθε σημείο
+        double dx = xi - g.Y[2 * j], dy = yi - g.Y[2 * j + 1];  //Βρίσκουμε τη διαφορά των θέσεων
+        double q;
+        if (j == i) {                                           /*το ίδιο το σημείο: δεν μετράει*/
+            q = 0.0;                                            /*(αλλιώς q = 1, και το Z θα μεγάλωνε κατά n)*/
+        } else {
+            q = 1.0 / (1.0 + dx * dx + dy * dy);                //q = 1/(1 + d^2)
+        }
+        s += q; fx += q * q * dx; fy += q * q * dy;         //Προσθίτονται τα z, fx και fy στο σύνολο                        
+    }
+    F[2 * i] = fx; F[2 * i + 1] = fy;                       //Η άπωση του i (πριν το /Z)
+    z[i] = s;                                               //Το z_i
+}
+
+void exact_point(int64_t i) { direct_sum(i, g.Frep, g.zi); } // θ = 0: ακριβής υπολογισμός
+
+void direct_point(int64_t i) { direct_sum(i, g.Fdir, g.zdir); } // -d: Για σύγκριση
 
 double sum_in_order(const double *x, int64_t n) {       //Αθροίζω τα zi και παίρνω το Z
     double s = 0;

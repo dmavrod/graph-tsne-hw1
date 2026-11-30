@@ -203,8 +203,46 @@ void sort_leaf(int64_t c) {                                         //Ταξιν
     if (m > 1) qsort(g.perm + g.start[c], m, sizeof(int64_t), compare_64); //Αν έχει σημεία, ταξινόμησέ τα
 }
 
-void com_leaf(int64_t c) { (void)c; } /* TODO: 8 */
-void com_cell(int64_t c) { (void)c; } /* TODO: 8 */
+void com_leaf(int64_t c) {
+    const int64_t k = g.off[g.L] + c;                               //H θέση του φύλλου c στους πίνακες των κελιών
+    const int64_t m = g.cnt[k];                                     //Τα σημεία του φύλλου c
+    double sx = 0, sy = 0;                                          //Ορίζω τα αθροίσματα των θέσεων x και y των σημείων
+    for (int64_t s = g.start[c]; s < g.start[c] + m; s++) {         //Αθροίζω τις θέσεις των σημείων για x και y
+        int64_t j = g.perm[s];
+        sx += g.Y[2 * j]; sy += g.Y[2 * j + 1];
+    }
+    if (m > 0){                                                     //Διαιρώ με το πλήθος των σημείων για να βρω τον μέσο όρο
+        g.cx[k] =sx / m;
+        g.cy[k] =sy / m;
+    }    
+    else{                                                           // Αν δεν έχουμε σημεία, προφανώς 0    
+        g.cx[k] = 0;
+        g.cy[k] = 0;     
+    }    
+}
+
+void com_cell(int64_t c) {
+    const int l = g.lvl;                                            //Βρίσκουμε το l του κελιού c
+    const int64_t k = g.off[l] + c;                                 //Η θέση του κελιού στους πίνακες
+    const int64_t ch = g.off[l + 1] + 4 * c;                        //Τα παιδιά του κελιού(ένα επίπεδο μετά, 4 στο πλήθος και συνεχόμενα)/
+    int64_t m = 0;                                                  //Πόσα σημεία έχει το κελί
+    double sx = 0, sy = 0;                                          //Ορίζω τα αθροίσματα των θέσεων x και y των σημείων
+    for (int q = 0; q < 4; q++) {                                   //Για κάθε παιδί
+        m += g.cnt[ch + q];                                         //Αυξάνονται τα σημεία του κελιού-γονέα, κατά αυτά του παιδιού
+        sx += g.cnt[ch + q] * g.cx[ch + q];                         //Αθροίζω τις θέσεις των σημείων για x και y
+        sy += g.cnt[ch + q] * g.cy[ch + q];                         
+    }                                                               
+    g.cnt[k] = m;                                                   //Πλήθος σημείων κελιού = άθροισμα των σημείων των παιδιών του
+    if (m > 0){                                                     
+        g.cx[k] =sx / m;                                            //Διαιρώ με το πλήθος των σημείων για να βρω τον μέσο όρο
+        g.cy[k] =sy / m;
+    }    
+    else{                                                           // Αν δεν έχουμε σημεία, προφανώς 0    
+        g.cx[k] = 0;
+        g.cy[k] = 0;     
+    }                                       
+}
+
 void walk_point(int64_t i) { (void)i; } /* TODO: 9 */
 void exact_point(int64_t i) { (void)i; } /* TODO: 10 */
 void direct_point(int64_t i) { (void)i; } /* TODO: 10 */

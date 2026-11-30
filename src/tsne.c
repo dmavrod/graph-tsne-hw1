@@ -123,8 +123,39 @@ g.leaf = calloc(g.n, sizeof *g.leaf);                               //Το φύ�
 g.perm = calloc(g.n, sizeof *g.perm);                               //Τα σημεία του κάθε φύλλου
 }
 
-void bbox_chunk(int64_t c) { (void)c; } /* TODO: 6 */
-void tree_box(void) { } /* TODO: 6 */
+//Οριοθετούμε ένα κομμάτι
+void bbox_chunk(int64_t c) {                                        //NCHUNK = πλήθος κομματιών, c = το κομμάτι που οριοθετείται
+    int64_t lo = g.n * c / NCHUNK, hi = g.n * (c + 1) / NCHUNK;     //Βρίσκουμε ποιά σημεία ανήκουν στο κομμάτι
+    double b[4] = {INFINITY, INFINITY, -INFINITY, -INFINITY}; /* Αρχίζουμε από άπειρα όρια */
+    for (int64_t i = lo; i < hi; i++) {
+        double x = g.Y[2 * i], y = g.Y[2 * i + 1];                  /*Συγκρίνουμε τα x και y του κάθε σημείου με τα όρια*/
+        if (x < b[0]) b[0] = x;                                     /*του κομματιού, και αν είναι μεγαλύτερη ή μικρότερη*/    
+        if (y < b[1]) b[1] = y;                                     /*κάποια από τις συντεταγμένες του, τότε γίνεται το νέο όριο*/
+        if (x > b[2]) b[2] = x;
+        if (y > b[3]) b[3] = y;
+    }
+    memcpy(g.bb[c], b, sizeof b);                                   //Τα όρια του κομματιού, μπαίνουν στον συλλογικό πίνακα
+}
+
+//Το τετράγωνο(κομμάτι) της ρίζας του δέντρου
+void tree_box(void) { 
+    double b[4] = {INFINITY, INFINITY, -INFINITY, -INFINITY};
+    for (int c = 0; c < NCHUNK; c++) {
+        if (g.bb[c][0] < b[0]) b[0] = g.bb[c][0];
+        if (g.bb[c][1] < b[1]) b[1] = g.bb[c][1];
+        if (g.bb[c][2] > b[2]) b[2] = g.bb[c][2];
+        if (g.bb[c][3] > b[3]) b[3] = g.bb[c][3];
+    }
+    g.x0 = b[0]; g.y0 = b[1];                                      //Τα ελάχιστα(κάτω όρια)
+    g.side = fmax(b[2] - b[0], b[3] - b[1]);                       /*Βρίσκουμε την μέγιστη πλευρά, για να έχουμε τετράγωνο*/
+    if (g.side <= 0) g.side = 1;                                   //Αν όλα τα σημεία συμπίπτουν (πλευρά 0): πλευρά 1, για να μη διαιρέσουμε με 0
+    for (int l = 0; l <= g.L; l++) {                               //Φτιάχνουμε το κριτήριο r/d <θ
+        double h = g.side / (double)((int64_t)1 << l);             //Παίρνουμε την πλευρά του κάθε επιπέδου για να βρόυμε το r
+        g.lim2[l] = 2 * h * h / (g.theta * g.theta);               //Εκφράζουμε το r/d <θ ως r^2 /θ^2 < d^2 για ευκολία, οπότε βρίσκουμε το  r^2 /θ^2(σταθερό σε κάθε επίπεδο)
+    }
+    memset(g.cnt, 0, g.ncell * sizeof *g.cnt);                     //Καθαρισμός του πίνακα cnt
+}
+
 void leaf_point(int64_t i) { (void)i; } /* TODO: 7 */
 void tree_scan(void) { } /* TODO: 7 */
 void place_point(int64_t i) { (void)i; } /* TODO: 7 */
